@@ -19,7 +19,6 @@ def filter_hikes (
     max_duration,
     min_duration,
     selected_technical, 
-    selected_endurance
 ):
     result = []
 
@@ -32,7 +31,6 @@ def filter_hikes (
             or hike.get ("descent_m") is None
             or hike.get ("duration_min") is None
             or hike.get ("technical_difficulty") is None
-            or hike.get ("endurance_difficulty") is None
         ): 
             continue
 
@@ -46,10 +44,7 @@ def filter_hikes (
                     not selected_technical
                     or hike["technical_difficulty"] in selected_technical
                 )
-            and (
-                    not selected_endurance
-                    or hike["endurance_difficulty"] in selected_endurance
-                )
+
         ): 
             result.append (hike)
     return result 
@@ -66,7 +61,6 @@ filtered_hikes = filter_hikes(
     min_duration=0,
     max_duration=1440,
     selected_technical=["medium","easy","difficult"],
-    selected_endurance=["difficult","easy","medium"]
 )
 
 
@@ -79,7 +73,6 @@ for hike in filtered_hikes:
     print(f"Descent: {hike['descent_m']} m")
     print(f"Duration: {hike['duration_min']} min")
     print(f"Technical difficulty: {hike['technical_difficulty']}")
-    print(f"Endurance difficulty: {hike['endurance_difficulty']}")
     print("-" * 40)
 
 

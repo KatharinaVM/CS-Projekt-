@@ -48,7 +48,7 @@ except (FileNotFoundError, ValueError, json.JSONDecodeError) as exc:
 # The existing filter excludes incomplete hikes. Use the same criterion for UI limits.
 required_fields = (
     "distance_km", "ascent_m", "descent_m", "duration_min",
-    "technical_difficulty", "endurance_difficulty",
+    "technical_difficulty"
 )
 valid_hikes = [
     hike for hike in hikes
@@ -148,7 +148,6 @@ with st.form("hiking_search"):
         )
         difficulty_options = ["easy", "medium", "difficult"]
         selected_technical = st.multiselect("Technical difficulty", difficulty_options)
-        selected_endurance = st.multiselect("Endurance difficulty", difficulty_options)
         st.caption("No difficulty selected = all levels accepted.")
 
     with travel_col:
@@ -211,7 +210,6 @@ if submitted:
         min_duration=min_duration_h * 60,
         max_duration=max_duration_h * 60,
         selected_technical=selected_technical,
-        selected_endurance=selected_endurance,
     )
     #neu auto filter
     if not start_location.strip():
@@ -318,7 +316,6 @@ if "matching_hikes" in st.session_state:
         
                     st.caption(
                         f"Technical: {hike['technical_difficulty']} · "
-                        f"Endurance: {hike['endurance_difficulty']}"
                     )
         
                 with right_col:

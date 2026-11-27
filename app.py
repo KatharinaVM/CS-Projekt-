@@ -11,6 +11,7 @@ import streamlit as st
 from hikingfilters import filter_hikes
 from weather_filter import filter_hikes_by_weather #neu für wetter filter 
 from car_routes import filter_hikes_by_car  #neu auto filter
+from predict_endurance import predict_endurance
 
 BASE_DIR = Path(__file__).resolve().parent
 IMAGES_DIR = BASE_DIR / "images"
@@ -124,6 +125,7 @@ st.markdown(
 
 # Only the first card is connected to filtering. Other sections are clearly marked as previews.
 with st.form("hiking_search"):
+
     hike_col, travel_col, weather_col = st.columns(3, gap="large")
 
     with hike_col:
@@ -195,6 +197,58 @@ with st.form("hiking_search"):
             -20, 40, (5, 25)
         ) #neu wetter filter
 
+        # --- Personal ML Profile ---
+    st.subheader("👤 Your hiking profile")
+    st.caption("Help us predict how demanding each hike will feel for you.")
+
+    fitness_level = st.select_slider(
+        "Personal fitness",
+        options=[1, 2, 3, 4, 5],
+        value=3
+    )
+
+    fitness_descriptions = {
+        1: "I rarely exercise and get tired quickly.",
+        2: "I occasionally exercise but have limited endurance.",
+        3: "I exercise regularly and have average endurance.",
+        4: "I exercise several times a week and have good endurance.",
+        5: "I train intensively and have excellent endurance."
+    }
+
+    st.caption("  \n".join(
+    f"**{level}:** {description}"
+    for level, description in fitness_descriptions.items()
+))
+
+    experience_level = st.select_slider(
+        "Hiking experience",
+        options=[1, 2, 3, 4, 5],
+        value=3
+    )
+
+    experience_descriptions = {
+        1: "I have little or no hiking experience.",
+        2: "I occasionally go on short, easy hikes.",
+        3: "I hike several times a year.",
+        4: "I regularly go on longer mountain hikes.",
+        5: "I am very experienced with demanding mountain hikes."
+    }
+
+    st.caption("  \n".join(
+    f"**{level}:** {description}"
+    for level, description in experience_descriptions.items()
+))
+
+    age = st.number_input(
+        "Age",
+        min_value=18,
+        max_value=80,
+        value=25,
+        step=1
+    )
+
+    st.divider()
+
     st.write("")
     submitted = st.form_submit_button("Find my hikes →", type="primary", use_container_width=True)
 
@@ -246,6 +300,9 @@ if submitted:
 
     # 3. Gefilterte Wanderungen speichern
     st.session_state["matching_hikes"] = filtered_hikes
+    st.session_state["fitness_level"] = fitness_level
+    st.session_state["experience_level"] = experience_level
+    st.session_state["age"] = age
     st.session_state["hike_page"] = 1
     st.session_state["weather_date"] = str(selected_date)
 
@@ -254,7 +311,6 @@ if "matching_hikes" in st.session_state:
     results = st.session_state["matching_hikes"]
     st.markdown('<h2 class="result-header">Your matching hikes</h2>', unsafe_allow_html=True)
     st.metric("Matching hikes", len(results))
-    st.caption("Results include hiking and weather filters. Car routing is temporarily disabled.")  #neu auto filter
 
     if not results:
         st.info("No hikes match your selection. Try widening the filters.")
@@ -285,7 +341,20 @@ if "matching_hikes" in st.session_state:
             with st.container(border=True):
         
                 st.subheader(str(hike.get("name") or "Unnamed hike"))
-        
+                                # Persönliche Anstrengung mit ML vorhersagen
+                if all(hike.get(key) is not None for key in [
+                    "distance_km", "duration_min", "ascent_m", "descent_m"
+                ]):
+                    personal_rating = predict_endurance(
+                        distance_km=hike["distance_km"],
+                        duration_min=hike["duration_min"],
+                        ascent_m=hike["ascent_m"],
+                        descent_m=hike["descent_m"],
+                        fitness_level=st.session_state["fitness_level"],
+                        experience_level=st.session_state["experience_level"],
+                        age=st.session_state["age"]
+                    )
+
                 # Zwei Spalten: links Wanderung, rechts Diagramm
                 left_col, right_col = st.columns([1, 1], gap="large")
         
@@ -314,9 +383,8 @@ if "matching_hikes" in st.session_state:
                         f"⏱ {hike['duration_min'] / 60:.1f} h"
                     )
         
-                    st.caption(
-                        f"Technical: {hike['technical_difficulty']} · "
-                    )
+                    st.write(f"Personal endurance difficulty: {personal_rating}/10")
+                    st.write(f"Technical difficulty: {hike['technical_difficulty'].capitalize()}")
         
                 with right_col:
         

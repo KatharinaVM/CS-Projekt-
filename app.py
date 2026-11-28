@@ -15,7 +15,6 @@ import os
 import pandas as pd 
 import altair as alt
 
-import streamlit as st
 
 # import functions for hiking filter, weather filtering, driving routes and personal endurance prediction
 from hikingfilters import filter_hikes
@@ -98,7 +97,7 @@ hero_style = (
     else "background:linear-gradient(120deg,#213d32,#71836d);"
 )
 
-# custome visual appearance with colours, spacing, typography, cards and buttons
+# customise visual appearance with colours, spacing, typography, cards and buttons
 # related reference: https://stackoverflow.com/questions/69115106/how-to-remove-extra-spacing-before-the-title-in-streamlit/77221981
 st.markdown("""
 <style>
@@ -147,7 +146,7 @@ st.markdown(
     unsafe_allow_html=True,
 )
 
-#explanation purpose of the app to the user
+#explanation of purpose of the app to the user
 st.markdown(
     '<div class="intro"><h2>Your next adventure starts here.</h2>'
     '<p>Set your preferences and discover hikes across Switzerland.</p></div>',
@@ -185,7 +184,7 @@ with st.form("hiking_search"):
             "Ascent (m)", 0, max_ascent_limit, (0, max_ascent_limit), step=50,
         )
 
-        # definition preferred range of eleveation loss
+        # definition preferred range of elevation loss
         min_descent, max_descent = st.slider(
             "Descent (m)", 0, max_descent_limit, (0, max_descent_limit), step=50,
         )
@@ -212,20 +211,21 @@ with st.form("hiking_search"):
             img = ImageOps.fit(Image.open(second_image), (800, 600))
             st.image(img, use_container_width=True)
             
-        #ask user their starting location of the car journey 
+        # Ask the user for the starting location of their car journey.
         start_location = st.text_input(
-        "Starting location",
-        value="Winterthur",
-        placeholder="e.g. Zürich"
-    )
-    # define the minimum and maximum driving minutes
-    max_driving_time = st.slider(
-        "Maximum driving time (minutes)",
-        min_value=15,
-        max_value=120,
-        value=60,
-        step=15
-    )
+            "Starting location",
+            value="Winterthur",
+            placeholder="e.g. Zürich"
+        )
+
+        # Allow the user to select the maximum acceptable driving time.
+        max_driving_time = st.slider(
+            "Maximum driving time (minutes)",
+            min_value=15,
+            max_value=120,
+            value=60,
+            step=15
+        )
 
     # weather  
     with weather_col:
@@ -244,24 +244,24 @@ with st.form("hiking_search"):
             value=date.today(),
             min_value=date.today(),
             max_value=date.today() + timedelta(days=6)
-        ) #neu wetter filter
+        ) 
 
-    # definition maximum acceptable rainfall in milimetres
+    # definition maximum acceptable rainfall in millimetres
         max_rain = st.slider(
             "Maximum rainfall (mm)",
             0.0, 30.0, 2.0, step=0.5
-        ) #neu wetter filter
+        ) 
 
-    # definition preffered outdoor temperature range 
+    # definition preferred outdoor temperature range 
         min_temperature, max_temperature = st.slider(
             "Temperature range (°C)",
             -20, 30, (0, 10)
-        ) #neu wetter filter
+        ) 
 
     # personal hiking profile 
-    # collect personal infromation for the machine learning model that predicts individual difficulty of a hike 
+    # collect personal information for the machine learning model that predicts individual difficulty of a hike 
 
-    # users personal fitness level on a scale from 1-5 
+    # user's personal fitness level on a scale from 1-5 
     st.subheader("👤 Your hiking profile")
     st.caption("Help us predict how demanding each hike will feel for you.")
 
@@ -271,7 +271,7 @@ with st.form("hiking_search"):
         value=3
     )
 
-    # descriptions for each fitness level in order to help users to assess their own physical condition 
+    # descriptions for each fitness level in order to help user's to assess their own physical condition 
     fitness_descriptions = {
         1: "I rarely exercise and get tired quickly.",
         2: "I occasionally exercise but have limited endurance.",
@@ -286,14 +286,14 @@ with st.form("hiking_search"):
     for level, description in fitness_descriptions.items()
 ))
 
-    # users personal hiking experience on a scale from 1-5 
+    # user's personal hiking experience on a scale from 1-5 
     experience_level = st.select_slider(
         "Hiking experience",
         options=[1, 2, 3, 4, 5],
         value=3
     )
 
-    # descriptions for each hiking experience level in order to help users to assess their own hiking experience
+    # descriptions for each hiking experience level in order to help user's to assess their own hiking experience
     experience_descriptions = {
         1: "I have little or no hiking experience.",
         2: "I occasionally go on short, easy hikes.",
@@ -308,7 +308,7 @@ with st.form("hiking_search"):
     for level, description in experience_descriptions.items()
 ))
 
-    # collection of the users age as an input for the predicition model 
+    # collection of the user's age as an input for the prediction model 
     age = st.number_input(
         "Age",
         min_value=18,
@@ -317,7 +317,7 @@ with st.form("hiking_search"):
         step=1
     )
 
-    # visual separation of the input fields fromt the submit button 
+    # visual separation of the input fields from the submit button 
     st.divider()
 
     st.write("")
@@ -340,12 +340,12 @@ if submitted:
         max_duration=max_duration_h * 60,
         selected_technical=selected_technical,
     )
-    # validation starting location before calculating driving routes 
+    # validation of starting location before calculating driving routes 
     if not start_location.strip():
         st.error("Please enter a starting location.")
         st.stop()
         
-    # further filter the remaining hikes based on driving time from the users starting location to the trailhead 
+    # further filter the remaining hikes based on driving time from the user's starting location to the trailhead 
     try:
         with st.spinner("Calculating driving times..."):
             filtered_hikes = filter_hikes_by_car(
@@ -359,7 +359,7 @@ if submitted:
         st.error(f"Car routes could not be calculated: {error}")
         st.stop()
 
- # filter the remaining hikes using weather forecast for the selected date and users weather preferance 
+ # filter the remaining hikes using weather forecast for the selected date and user's weather preference 
     try:
         with st.spinner("Checking weather forecasts..."):
 
@@ -371,7 +371,7 @@ if submitted:
                 max_temperature=max_temperature
             )
 
-    # handle erros while retrieving or processing weather data 
+    # handle errors while retrieving or processing weather data 
     except Exception as error:
         st.error(f"Weather forecast could not be loaded: {error}")
         st.stop()
@@ -436,14 +436,14 @@ if "matching_hikes" in st.session_state:
                 ),
                 y=alt.Y(
                     "ascent_m:Q",
-                    title="Ascend (m)",
+                    title="Ascent (m)",
                     scale=alt.Scale(domain=[0, y_max], nice=False),
                     axis=alt.Axis(tickCount=5, gridColor="#405249"),
                 ),
                 tooltip=[
                     alt.Tooltip("route:N", title="Route"),
-                    alt.Tooltip("distance_km:Q", title="Distanz (km)"),
-                    alt.Tooltip("ascent_m:Q", title="Aufstieg (m)"),
+                    alt.Tooltip("distance_km:Q", title="Distance (km)"),
+                    alt.Tooltip("ascent_m:Q", title="Ascent (m)"),
                 ],
             )
             .properties(height=320, background="#F4F2EC", padding={"top": 16, "right": 16, "bottom": 16, "left": 16})
@@ -458,7 +458,7 @@ if "matching_hikes" in st.session_state:
         )
 
         st.altair_chart(chart, use_container_width=True, theme=None)
-        # being able to choose the number of results instead of displaying all hikes at once 
+        # Allow the user to select the number of results displayed per page. 
         count_to_show = st.selectbox("Show first", [10, 20, 50], index=1)
 
         # Pagination 
@@ -481,7 +481,7 @@ if "matching_hikes" in st.session_state:
         start_index = (current_page - 1) * count_to_show
         end_index = start_index + count_to_show
 
-        # use list slicing in otder to display onlx the hikes on the current page 
+        # use list slicing in order to display only the hikes on the current page 
         # related reference: https://stackoverflow.com/questions/509211/how-slicing-in-python-works
 
         for hike in results[start_index:end_index]:
@@ -508,7 +508,7 @@ if "matching_hikes" in st.session_state:
                         age=st.session_state["age"]
                     )
 
-                # divide the result in container into two columns: hinking information on the left and weather information on the right 
+                # divide the result in container into two columns: hiking information on the left and weather information on the right 
                 left_col, right_col = st.columns([1, 1], gap="large")
         
                 with left_col:
@@ -519,7 +519,7 @@ if "matching_hikes" in st.session_state:
                     if images:
                         st.image(images[0], use_container_width=True)
         
-                    # display hiking itinerary and connect indicidual locations using arrows 
+                    # display hiking itinerary and connect individual locations using arrows 
                     itinerary = hike.get("itinerary") or []
         
                     if itinerary:
@@ -544,77 +544,77 @@ if "matching_hikes" in st.session_state:
         
                 with right_col:
 
-                    # display the hourly temperature forecast 
+                    # Display the hourly temperature forecast.
                     st.markdown("#### 🌡️ Hourly temperature forecast")
 
-                    # retrieve hourly temperature data from the weather dictionary 
+                    # Retrieve hourly temperature data from the weather dictionary.
                     weather = hike.get("weather") or {}
                     forecast = weather.get("hourly_temperature", [])
 
-                    # generate a temperature chart if forecast data is available 
+                    # Generate a temperature chart if forecast data is available.
                     if forecast:
                         show_temperature_chart(forecast)
                     else:
                         st.info("No hourly temperature data available.")
 
-                        # display the calculated driving time and distance if route information is available 
-                        if hike.get("driving_time_min") is not None:
-                            st.write(f"🚗 Driving time: {hike['driving_time_min']} minutes")
-                            st.write(f"Driving distance: {hike['driving_distance_km']} km")
-                        
-                        # retrieve the daily weather forecast for the hike 
-                        weather = hike.get("weather")
-        
-                        if weather:
-                            st.markdown("#### 🌤️ Weather forecast")
-                            
-                            # weather indiciators in 3 columns 
-                            col1, col2, col3 = st.columns(3)
-                            
-                            # display the predicted minimum temperature 
-                            with col1:
-                                st.metric(
-                                    "Minimum temperature",
-                                    f"{weather['temperature_min']:.1f} °C"
-                                )
-                                
-                            # display the predicted maximum temperature 
-                            with col2:
-                                st.metric(
-                                    "Maximum temperature",
-                                    f"{weather['temperature_max']:.1f} °C"
-                                )
+                    # Display the calculated driving time and distance if route information is available.
+                    if hike.get("driving_time_min") is not None:
+                        st.write(f"🚗 Driving time: {hike['driving_time_min']} minutes")
+                        st.write(f"Driving distance: {hike['driving_distance_km']} km")
 
-                            # display the predicted daily rainfall 
-                            with col3:
-                                st.metric(
-                                    "Rainfall",
-                                    f"{weather['rain_mm']:.1f} mm"
-                                )
+                    # Retrieve the daily weather forecast for the hike.
+                    weather = hike.get("weather")
 
-                            # display the date of the weather 
-                            st.caption(f"Forecast for {weather['date']}")
-                        
-                        # display additional hiking information in an expandable section 
-                        with st.expander("More information"):
+                    if weather:
+                        st.markdown("#### 🌤️ Weather forecast")
 
-                            # display the hiking description if available 
-                            description = hike.get("description")
-                            if description:
-                                st.write(description)
+                        # Arrange weather indicators in three columns.
+                        col1, col2, col3 = st.columns(3)
 
-                            # display the recommended hiking season 
-                            season = hike.get("season")
-                            if season:
-                                st.write(f"**Season:** {season}")
+                        # Display the predicted minimum temperature.
+                        with col1:
+                            st.metric(
+                                "Minimum temperature",
+                                f"{weather['temperature_min']:.1f} °C"
+                            )
 
-                            # provides a link to the original hike on SchweizMobil 
-                            schweizmobil_url = hike.get("schweizmobil_url")
-                            if schweizmobil_url:
-                                st.link_button(
-                                    "View on SchweizMobil",
-                                    schweizmobil_url
-                                )
+                        # Display the predicted maximum temperature.
+                        with col2:
+                            st.metric(
+                                "Maximum temperature",
+                                f"{weather['temperature_max']:.1f} °C"
+                            )
+
+                        # Display the predicted daily rainfall.
+                        with col3:
+                            st.metric(
+                                "Rainfall",
+                                f"{weather['rain_mm']:.1f} mm"
+                            )
+
+                        # Display the forecast date.
+                        st.caption(f"Forecast for {weather['date']}")
+
+                    # Display additional hiking information in an expandable section.
+                    with st.expander("More information"):
+
+                        # Display the hiking description if available.
+                        description = hike.get("description")
+                        if description:
+                            st.write(description)
+
+                        # Display the recommended hiking season.
+                        season = hike.get("season")
+                        if season:
+                            st.write(f"**Season:** {season}")
+
+                        # Provide a link to the original hike on SchweizMobil.
+                        schweizmobil_url = hike.get("schweizmobil_url")
+                        if schweizmobil_url:
+                            st.link_button(
+                                "View on SchweizMobil",
+                                schweizmobil_url
+                            )               
 
         # Pagination controls
         # create three columns for the previous button, the current page indicator and the next button 
@@ -622,7 +622,7 @@ if "matching_hikes" in st.session_state:
         # related reference: https://docs.streamlit.io/develop/api-reference/execution-flow/st.rerun
         prev_col, page_col, next_col = st.columns([1, 2, 1])
 
-        # navigate the previous results page
+        # navigate to the previous results page
         # disable button when the user is on the first page 
         with prev_col:
             if st.button(
@@ -633,7 +633,7 @@ if "matching_hikes" in st.session_state:
                 st.session_state["hike_page"] -= 1
                 st.rerun()
                 
-        # display the current page number and the toal number of pages
+        # display the current page number and the total number of pages
         with page_col:
             st.markdown(
                 f"<p style='text-align:center;'>"

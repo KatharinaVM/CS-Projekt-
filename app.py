@@ -399,6 +399,63 @@ if "matching_hikes" in st.session_state:
     if not results:
         st.info("No hikes match your selection. Try widening the filters.")
     else:
+        chart_data = pd.DataFrame([
+            {
+                "route": hike.get("name") or "Unnamed hike",
+                "distance_km": hike["distance_km"],
+                "ascent_m": hike["ascent_m"],
+            }
+            for hike in results
+        ])
+
+        x_min = max(0, float(chart_data["distance_km"].min()) - 0.5)
+        max_result_distance = float(chart_data["distance_km"].max())
+        distance_limit = st.session_state.get("chart_max_distance", max_distance)
+        x_max = max(distance_limit, max_result_distance) + 0.5
+
+        max_ascent = float(chart_data["ascent_m"].max())
+        y_max = max_ascent + max(25, max_ascent * 0.08)
+
+        chart = (
+            alt.Chart(chart_data)
+            .mark_circle(
+                size=90,
+                color="#28705A",
+                opacity=0.85,
+                stroke="white",
+                strokeWidth=1,
+            )
+            .encode(
+                x=alt.X(
+                    "distance_km:Q",
+                    title="Distanz (km)",
+                    scale=alt.Scale(domain=[x_min, x_max], nice=False),
+                    axis=alt.Axis(tickCount=5, grid=False),
+                ),
+                y=alt.Y(
+                    "ascent_m:Q",
+                    title="Aufstieg (m)",
+                    scale=alt.Scale(domain=[0, y_max], nice=False),
+                    axis=alt.Axis(tickCount=5, gridColor="#405249"),
+                ),
+                tooltip=[
+                    alt.Tooltip("route:N", title="Route"),
+                    alt.Tooltip("distance_km:Q", title="Distanz (km)"),
+                    alt.Tooltip("ascent_m:Q", title="Aufstieg (m)"),
+                ],
+            )
+            .properties(height=320, background="#F4F2EC", padding={"top": 16, "right": 16, "bottom": 16, "left": 16})
+            .configure_view(stroke=None)
+            .configure_axis(
+                domain=False,
+                labelColor="#405249",
+                titleColor="#24372E",
+                labelPadding=8,
+                titlePadding=12,
+            )
+        )
+
+        st.altair_chart(chart, use_container_width=True, theme=None)
         # being able to choose the number of results instead of displaying all hikes at once 
         count_to_show = st.selectbox("Show first", [10, 20, 50], index=1)
 

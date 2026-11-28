@@ -97,7 +97,13 @@ st.markdown("""
   margin: .2rem 0 .8rem; min-height: 76px; }
 .card-heading strong { display: block; color:#244434; font-size:1.08rem; }
 .card-heading span { color:#62766a; font-size:.87rem; }
-.card-photo { width:100%; height:145px; object-fit:cover; border-radius:14px; margin-bottom: .4rem; }
+.card-photo {
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
+    border-radius: 10px;
+    margin-bottom: .4rem;
+}
 .future-note { background:#ece9dc; border:1px solid #dad6c5; border-radius:10px;
   padding:.75rem; color:#696c5d; margin-top:.55rem; font-size:.9rem; }
 .result-header { color:#274234; margin:2rem 0 .7rem; }
@@ -133,7 +139,10 @@ with st.form("hiking_search"):
                     '<span>Choose the kind of hike you enjoy</span></div>', unsafe_allow_html=True)
         first_image = IMAGES_DIR / "Beispielbild 1.jpeg"
         if first_image.is_file():
-            st.image(str(first_image), use_container_width=True)
+            st.markdown(
+                f'<img src="{image_data_uri(first_image)}" class="card-photo">',
+        unsafe_allow_html=True
+            )
         min_distance, max_distance = st.slider(
             "Distance (km)", 0.0, float(max_distance_limit),
             (0.0, float(max_distance_limit)), step=0.5,
@@ -157,7 +166,10 @@ with st.form("hiking_search"):
                     '<span>Plan your journey to the trailhead</span></div>', unsafe_allow_html=True)
         second_image = IMAGES_DIR / "Beispielbild 2.jpeg"
         if second_image.is_file():
-            st.image(str(second_image), use_container_width=True)
+            st.markdown(
+                f'<img src="{image_data_uri(second_image)}" class="card-photo">',
+                unsafe_allow_html=True
+             )
     #neu auto filter
         start_location = st.text_input(
         "Starting location",
@@ -178,8 +190,10 @@ with st.form("hiking_search"):
                     '<span>Find suitable conditions for your hike</span></div>', unsafe_allow_html=True)
         third_image = IMAGES_DIR / "Beispielbild 3.jpg"
         if third_image.is_file():
-            st.image(str(third_image), use_container_width=True) #neu wetter filter
-        
+            st.markdown(
+                f'<img src="{image_data_uri(third_image)}" class="card-photo">',
+                unsafe_allow_html=True
+            )        
         selected_date = st.date_input(
             "Hiking date",
             value=date.today(),

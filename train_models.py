@@ -1,15 +1,21 @@
+# The following code was developed with the assistance of OpenAI's ChatGPT.
+
+# This script trains and compares different machine learning models to predict personal endurance difficulty based on hiking data and user profiles.
+# The selected model is tested and saved for use in our hiking app.
+
+
 import pandas as pd
 
-# Unsere synthetischen Trainingsdaten einlesen
+# Loads the synthetic training data from the CSV file.
+# Displays the number of records, unique hikes and the first five rows to check that the dataset was loaded correctly.
 df = pd.read_csv("synthetic_endurance_data.csv")
-
-# Überblick über den Datensatz
-print("Anzahl Datenzeilen:", len(df))
-print("Anzahl Wanderungen:", df["hike_id"].nunique())
-print("\nDie ersten 5 Zeilen:")
+print("Number of data rows:", len(df))
+print("Number of unique hikes:", df["hike_id"].nunique())
+print("\nFirst 5 rows:")
 print(df.head())
 
-# Die 7 Eingabeparameter für unser ML-Modell
+# Defines the seven input features (X) and the target variable (y).
+# The model learns to predict personal endurance difficulty from 1 to 10.
 features = [
     "distance_km",
     "duration_min",
@@ -20,23 +26,20 @@ features = [
     "age"
 ]
 
-# X = Eingabedaten
 X = df[features]
 
-# y = Wert, den das Modell vorhersagen soll
 y = df["effort_rating"]
 
-# Kontrolle
-print("\nAnzahl Features:", X.shape[1])
-print("Form von X:", X.shape)
-print("Form von y:", y.shape)
+print("\nNumber of features:", X.shape[1])
+print("Shape of X:", X.shape)
+print("Shape of y:", y.shape)
 
 from sklearn.model_selection import GroupShuffleSplit
 
-# hike_id identifiziert die zusammengehörenden Nutzerprofile
+# Group profiles by hike ID to prevent the same hike from appearing across datasets.
 groups = df["hike_id"]
 
-# 1. Aufteilung: 70 % Training, 30 % vorläufiger Rest
+# First split: 70% for training and 30% held aside for validation and testing.
 split1 = GroupShuffleSplit(
     n_splits=1,
     test_size=0.30,
@@ -47,7 +50,7 @@ train_idx, temp_idx = next(
     split1.split(X, y, groups=groups)
 )
 
-# 2. Aufteilung: Rest in 15 % Validation und 15 % Test
+# Second split: divide the remaining data equally into validation and test sets.
 split2 = GroupShuffleSplit(
     n_splits=1,
     test_size=0.50,
@@ -65,12 +68,12 @@ val_relative_idx, test_relative_idx = next(
 val_idx = temp_idx[val_relative_idx]
 test_idx = temp_idx[test_relative_idx]
 
-# Datensätze erstellen
+# Create the training, validation and test datasets.
 X_train, y_train = X.iloc[train_idx], y.iloc[train_idx]
 X_val, y_val = X.iloc[val_idx], y.iloc[val_idx]
 X_test, y_test = X.iloc[test_idx], y.iloc[test_idx]
 
-# Überprüfen, dass keine Wanderung mehrfach vorkommt
+# Verify that the same hike does not appear in multiple datasets.
 train_hikes = set(groups.iloc[train_idx])
 val_hikes = set(groups.iloc[val_idx])
 test_hikes = set(groups.iloc[test_idx])
@@ -93,22 +96,22 @@ from sklearn.preprocessing import StandardScaler
 from sklearn.metrics import mean_squared_error, mean_absolute_error, r2_score
 import numpy as np
 
-# 1. Linear Regression Modell erstellen
+# Create a linear regression pipeline with standardized input features.
 linear_model = Pipeline([
     ("scaler", StandardScaler()),
     ("model", LinearRegression())
 ])
 
-# 2. Modell mit unseren Trainingsdaten trainieren
+# Train the model using the training dataset.
 linear_model.fit(X_train, y_train)
 
-# 3. Anstrengung für die Validierungsdaten vorhersagen
+# Predict endurance ratings for the validation dataset.
 y_pred = linear_model.predict(X_val)
 
-# 4. Vorhersagen auf unsere Skala von 1 bis 10 begrenzen
+# Limit predictions to the rating scale from 1 to 10.
 y_pred = np.clip(y_pred, 1, 10)
 
-# 5. Modellqualität berechnen
+# Calculate prediction errors and the R² score.
 mse = mean_squared_error(y_val, y_pred)
 rmse = np.sqrt(mse)
 mae = mean_absolute_error(y_val, y_pred)
@@ -124,22 +127,22 @@ print(f"R²:   {r2:.4f}")
 
 from sklearn.svm import SVR
 
-# 1. Support Vector Regression Modell erstellen
+# Create a support vector regression pipeline with standardized input features.
 svr_model = Pipeline([
     ("scaler", StandardScaler()),
     ("model", SVR(kernel="rbf", C=10, epsilon=0.2))
 ])
 
-# 2. Modell trainieren
+# Train the model on the training dataset.
 svr_model.fit(X_train, y_train)
 
-# 3. Vorhersagen für die Validierungsdaten
+# Predict ratings for the validation dataset.
 y_pred_svr = svr_model.predict(X_val)
 
-# 4. Vorhersagen auf 1–10 begrenzen
+# Limit predictions to the rating scale from 1 to 10.
 y_pred_svr = np.clip(y_pred_svr, 1, 10)
 
-# 5. Modellqualität berechnen
+# Calculate prediction errors and the R² score.
 mse_svr = mean_squared_error(y_val, y_pred_svr)
 rmse_svr = np.sqrt(mse_svr)
 mae_svr = mean_absolute_error(y_val, y_pred_svr)
@@ -155,7 +158,7 @@ print(f"R²:   {r2_svr:.4f}")
 
 from sklearn.ensemble import RandomForestRegressor
 
-# 1. Random Forest Modell erstellen
+# Create a random forest regression model.
 rf_model = RandomForestRegressor(
     n_estimators=100,
     max_depth=12,
@@ -164,16 +167,16 @@ rf_model = RandomForestRegressor(
     n_jobs=-1
 )
 
-# 2. Modell trainieren
+# Train the model on the training dataset.
 rf_model.fit(X_train, y_train)
 
-# 3. Vorhersagen für die Validierungsdaten erstellen
+# Predict ratings for the validation dataset.
 y_pred_rf = rf_model.predict(X_val)
 
-# 4. Vorhersagen auf unsere Skala von 1–10 begrenzen
+# Limit predictions to the rating scale from 1 to 10.
 y_pred_rf = np.clip(y_pred_rf, 1, 10)
 
-# 5. Modellqualität berechnen
+# Calculate prediction errors and the R² score.
 mse_rf = mean_squared_error(y_val, y_pred_rf)
 rmse_rf = np.sqrt(mse_rf)
 mae_rf = mean_absolute_error(y_val, y_pred_rf)
@@ -189,7 +192,7 @@ print(f"R²:   {r2_rf:.4f}")
 
 from xgboost import XGBRegressor
 
-# 1. XGBoost-Modell erstellen
+# Create an XGBoost regression model.
 xgb_model = XGBRegressor(
     n_estimators=200,
     max_depth=4,
@@ -201,16 +204,16 @@ xgb_model = XGBRegressor(
     n_jobs=-1
 )
 
-# 2. Modell trainieren
+# Train the model on the training dataset.
 xgb_model.fit(X_train, y_train)
 
-# 3. Vorhersagen für die Validierungsdaten
+# Predict ratings for the validation dataset.
 y_pred_xgb = xgb_model.predict(X_val)
 
-# 4. Vorhersagen auf unsere Skala von 1 bis 10 begrenzen
+# Limit predictions to the rating scale from 1 to 10.
 y_pred_xgb = np.clip(y_pred_xgb, 1, 10)
 
-# 5. Modellqualität berechnen
+# Calculate prediction errors and the R² score.
 mse_xgb = mean_squared_error(y_val, y_pred_xgb)
 rmse_xgb = np.sqrt(mse_xgb)
 mae_xgb = mean_absolute_error(y_val, y_pred_xgb)
@@ -224,7 +227,7 @@ print(f"R²:   {r2_xgb:.4f}")
 
 
 
-# Ergebnisse aller vier Modelle zusammenfassen
+# Collect the validation metrics for all four models.
 results = pd.DataFrame([
     {
         "Model": "Linear Regression",
@@ -256,10 +259,10 @@ results = pd.DataFrame([
     }
 ])
 
-# Nach dem kleinsten Fehler sortieren
+# Sort models by mean squared error (lowest first).
 results = results.sort_values("MSE")
 
-# Ergebnisse als CSV speichern
+# Save the model comparison to a CSV file.
 results.to_csv("model_comparison.csv", index=False)
 
 print("\n--- Model Comparison ---")
@@ -272,7 +275,7 @@ print("\nResults saved to model_comparison.csv")
 
 from sklearn.svm import SVR
 
-# Verschiedene Einstellungen testen
+# Test combinations of C and epsilon to tune the SVR model.
 C_values = [0.1, 1, 10, 100]
 epsilon_values = [0.1, 0.2, 0.5]
 
@@ -289,13 +292,13 @@ for C in C_values:
             ("model", SVR(kernel="rbf", C=C, epsilon=epsilon))
         ])
 
-        # Trainieren
+        # Train the candidate model.
         model.fit(X_train, y_train)
 
-        # Auf Validierungsdaten vorhersagen
+        # Predict ratings on the validation dataset.
         predictions = np.clip(model.predict(X_val), 1, 10)
 
-        # MSE berechnen
+        # Calculate mean squared error.
         score = mean_squared_error(y_val, predictions)
 
         print(f"C={C}, epsilon={epsilon}: MSE={score:.4f}")
@@ -310,7 +313,7 @@ print("epsilon:", best_params[1])
 print(f"Best Validation MSE: {best_mse:.4f}")
 
 
-# --- Bestes SVR-Modell erstellen ---
+# --- Prepare the selected SVR model ---
 
 best_svr_model = Pipeline([
     ("scaler", StandardScaler()),
@@ -321,27 +324,27 @@ best_svr_model = Pipeline([
     ))
 ])
 
-print("\nBestes SVR-Modell vorbereitet.")
+print("\nSelected SVR model ready.")
 print("C =", best_params[0])
 print("epsilon =", best_params[1])
 
 
 # --- Final Model Training & Testing ---
 
-# 1. Trainings- und Validierungsdaten zusammenführen
+# Combine training and validation data for the final training step.
 X_train_final = pd.concat([X_train, X_val])
 y_train_final = pd.concat([y_train, y_val])
 
-# 2. Bestes SVR-Modell mit allen verfügbaren Trainingsdaten trainieren
+# Train the selected SVR model on the combined data.
 best_svr_model.fit(X_train_final, y_train_final)
 
-# 3. Vorhersagen für die bisher unbekannten Testdaten
+# Make predictions on the held-out test dataset.
 y_test_pred = best_svr_model.predict(X_test)
 
-# 4. Vorhersagen auf unsere Skala von 1 bis 10 begrenzen
+# Limit predictions to the rating scale from 1 to 10.
 y_test_pred = np.clip(y_test_pred, 1, 10)
 
-# 5. Abschliessende Modellqualität berechnen
+# Calculate final test metrics.
 test_mse = mean_squared_error(y_test, y_test_pred)
 test_rmse = np.sqrt(test_mse)
 test_mae = mean_absolute_error(y_test, y_test_pred)
@@ -357,16 +360,16 @@ print(f"R²:   {test_r2:.4f}")
 
 # --- FINAL TEST: LINEAR REGRESSION ---
 
-# 1. Linear Regression mit Training + Validation neu trainieren
+# Retrain linear regression on the combined training and validation data.
 linear_model.fit(X_train_final, y_train_final)
 
-# 2. Vorhersagen auf dem Testdatensatz
+# Predict ratings on the held-out test dataset.
 y_test_pred_linear = linear_model.predict(X_test)
 
-# 3. Vorhersagen auf unsere Skala von 1 bis 10 begrenzen
+# Limit predictions to the rating scale from 1 to 10.
 y_test_pred_linear = np.clip(y_test_pred_linear, 1, 10)
 
-# 4. Evaluationsmetriken berechnen
+# Calculate test metrics.
 linear_test_mse = mean_squared_error(y_test, y_test_pred_linear)
 linear_test_rmse = np.sqrt(linear_test_mse)
 linear_test_mae = mean_absolute_error(y_test, y_test_pred_linear)
@@ -380,15 +383,15 @@ print(f"R²:   {linear_test_r2:.4f}")
 
 
 
-# --- Plausibilitätstest des SVR-Modells ---
+# --- SVR plausibility checks ---
 
-# Eine Beispielwanderung aus unserem Datensatz
+# Select one example hike from the test dataset.
 example = X_test.iloc[[0]].copy()
 
-# Ursprüngliche Vorhersage
+# Calculate the baseline rating.
 base_rating = best_svr_model.predict(example)[0]
 
-# Test 1: Höhere Fitness
+# Check how changing fitness affects the predicted rating.
 more_fitness = example.copy()
 more_fitness["fitness_level"] = 5
 less_fitness = example.copy()
@@ -397,7 +400,7 @@ less_fitness["fitness_level"] = 1
 rating_fit_1 = best_svr_model.predict(less_fitness)[0]
 rating_fit_5 = best_svr_model.predict(more_fitness)[0]
 
-# Test 2: Mehr Wandererfahrung
+# Check how changing experience affects the predicted rating.
 less_experience = example.copy()
 less_experience["experience_level"] = 1
 more_experience = example.copy()
@@ -406,7 +409,7 @@ more_experience["experience_level"] = 5
 rating_exp_1 = best_svr_model.predict(less_experience)[0]
 rating_exp_5 = best_svr_model.predict(more_experience)[0]
 
-# Test 3: Mehr Höhenmeter
+# Check how adding ascent affects the predicted rating.
 more_ascent = example.copy()
 more_ascent["ascent_m"] += 500
 
@@ -428,4 +431,4 @@ import joblib
 
 joblib.dump(best_svr_model, "best_endurance_model.joblib")
 
-print("\nSVR-Modell erfolgreich gespeichert!")
+print("\nSVR model saved successfully!")

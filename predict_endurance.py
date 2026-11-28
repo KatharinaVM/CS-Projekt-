@@ -1,14 +1,18 @@
+# The following code was developed with the assistance of OpenAI's ChatGPT.
+# Loads the saved ML model and predicts personal endurance ratings for a hiking profile.
+
+
 import joblib
 import pandas as pd
 
-# Trainiertes Modell laden
+# Load the previously trained model.
 model = joblib.load("best_endurance_model.joblib")
 
 
 def predict_endurance(distance_km, duration_min, ascent_m, descent_m,
                       fitness_level, experience_level, age):
 
-    # Die sieben Eingabewerte in der richtigen Reihenfolge
+    # Prepare the seven model inputs with their expected column names.
     data = pd.DataFrame([{
         "distance_km": distance_km,
         "duration_min": duration_min,
@@ -19,14 +23,14 @@ def predict_endurance(distance_km, duration_min, ascent_m, descent_m,
         "age": age
     }])
 
-    # Persönliche Anstrengung vorhersagen
+    # Predict the personal endurance rating.
     prediction = model.predict(data)[0]
 
-    # Bewertung auf 1–10 begrenzen und runden
+    # Limit the rating to 1–10 and round to one decimal place.
     return round(max(1, min(10, float(prediction))), 1)
 
 
-# Beispielvorhersage zum Testen
+# Run an example prediction when this file is executed directly.
 if __name__ == "__main__":
     rating = predict_endurance(
         distance_km=12,

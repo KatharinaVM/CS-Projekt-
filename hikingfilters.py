@@ -1,3 +1,5 @@
+# The following code was developed with the assistance of OpenAI's ChatGPT.
+
 # creating filters that filter through hikes_data.json and return only the fitting hikes
 
 # loading hiking data from the JSON file

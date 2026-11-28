@@ -12,3 +12,5 @@ xgboost
 joblib
 matplotlib
 scipy
+pillow
+altair

@@ -390,40 +390,51 @@ if submitted:
 # display results if a search has already been performed 
 if "matching_hikes" in st.session_state:
     results = st.session_state["matching_hikes"]
+
+    # display results heading and number of matching hikes 
     st.markdown('<h2 class="result-header">Your matching hikes</h2>', unsafe_allow_html=True)
     st.metric("Matching hikes", len(results))
 
-# inform the user if no hikes 
+# inform the user if no hikes match selected preferences  
     if not results:
         st.info("No hikes match your selection. Try widening the filters.")
     else:
-        # Don't render hundreds of result cards at once.
+        # being able to choose the number of results instead of displaying all hikes at once 
         count_to_show = st.selectbox("Show first", [10, 20, 50], index=1)
 
-        #Von Kathi Z. 211 bis 225
-                # Pagination: calculate which hikes belong to the current page
+        # Pagination 
+        # calculate total number based on the result count and selected numbers per page 
+        # related reference: https://stackoverflow.com/questions/72577248/is-there-a-way-to-improve-the-load-of-nosql-db-from-streamlit-app
         total_pages = max(1, math.ceil(len(results) / count_to_show))
 
+        # initialise the current page if it does not exist yet 
         if "hike_page" not in st.session_state:
             st.session_state["hike_page"] = 1
-
+            
+       # ensure current page does not exceed total page count 
         st.session_state["hike_page"] = min(
             st.session_state["hike_page"], total_pages
         )
 
         current_page = st.session_state["hike_page"]
 
+        # calculate start and end indices for the current page 
         start_index = (current_page - 1) * count_to_show
         end_index = start_index + count_to_show
 
-
+        # use list slicing in otder to display onlx the hikes on the current page 
+        # related reference: https://stackoverflow.com/questions/509211/how-slicing-in-python-works
 
         for hike in results[start_index:end_index]:
-        
+
+            # display each hike in a separate container with a border 
             with st.container(border=True):
-        
+
+                # display the hike name or a fallback title
                 st.subheader(str(hike.get("name") or "Unnamed hike"))
-                                # Persönliche Anstrengung mit ML vorhersagen
+                
+        # predict the individual physical difficulty of the hike using the hiking characteristics and the users profile 
+        # just performs if all required hiking data is available 
                 if all(hike.get(key) is not None for key in [
                     "distance_km", "duration_min", "ascent_m", "descent_m"
                 ]):
@@ -437,104 +448,122 @@ if "matching_hikes" in st.session_state:
                         age=st.session_state["age"]
                     )
 
-                # Zwei Spalten: links Wanderung, rechts Diagramm
+                # divide the result in container into two columns: hinking information on the left and weather information on the right 
                 left_col, right_col = st.columns([1, 1], gap="large")
         
                 with left_col:
         
-                    # Wanderbild
+                    # display first available image of the hike 
                     images = hike.get("images") or []
         
                     if images:
                         st.image(images[0], use_container_width=True)
         
-                    # Wanderroute
+                    # display hiking itinerary and connect indicidual locations using arrows 
                     itinerary = hike.get("itinerary") or []
         
                     if itinerary:
                         st.write("📍 " + " → ".join(itinerary))
         
-                    # Wanderinformationen
+                    # arrange main hiking characteristics in two columns 
                     metrics = st.columns(2)
-        
+                    
+                    # display hiking distance and elevation gain 
                     metrics[0].write(f"🥾 {hike['distance_km']} km")
                     metrics[1].write(f"↗ {hike['ascent_m']} m")
-        
+
+                    # display elevation loss and duration and convert the duration from minutes to hours 
                     metrics[0].write(f"↘ {hike['descent_m']} m")
                     metrics[1].write(
                         f"⏱ {hike['duration_min'] / 60:.1f} h"
                     )
-        
+                    
+                    # display the predicted personal endurance difficulty and the original tecnical difficulty of the hike 
                     st.write(f"Personal endurance difficulty: {personal_rating}/10")
                     st.write(f"Technical difficulty: {hike['technical_difficulty'].capitalize()}")
         
                 with right_col:
-        
+
+                    # display the hourly temperature forecast 
                     st.markdown("#### 🌡️ Hourly temperature forecast")
-        
+
+                    # retrieve hourly temperature data from the weather dictionary 
                     weather = hike.get("weather") or {}
                     forecast = weather.get("hourly_temperature", [])
-        
+
+                    # generate a temperature chart if forecast data is available 
                     if forecast:
                         show_temperature_chart(forecast)
                     else:
                         st.info("No hourly temperature data available.")
-                        #neu auto filter
+
+                        # display the calculated driving time and distance if route information is available 
                         if hike.get("driving_time_min") is not None:
                             st.write(f"🚗 Driving time: {hike['driving_time_min']} minutes")
                             st.write(f"Driving distance: {hike['driving_distance_km']} km")
                         
-                        # Wetterprognose anzeigen
+                        # retrieve the daily weather forecast for the hike 
                         weather = hike.get("weather")
         
                         if weather:
                             st.markdown("#### 🌤️ Weather forecast")
-        
+                            
+                            # weather indiciators in 3 columns 
                             col1, col2, col3 = st.columns(3)
-        
+                            
+                            # display the predicted minimum temperature 
                             with col1:
                                 st.metric(
                                     "Minimum temperature",
                                     f"{weather['temperature_min']:.1f} °C"
                                 )
-        
+                                
+                            # display the predicted maximum temperature 
                             with col2:
                                 st.metric(
                                     "Maximum temperature",
                                     f"{weather['temperature_max']:.1f} °C"
                                 )
-        
+
+                            # display the predicted daily rainfall 
                             with col3:
                                 st.metric(
                                     "Rainfall",
                                     f"{weather['rain_mm']:.1f} mm"
                                 )
-        
+
+                            # display the date of the weather 
                             st.caption(f"Forecast for {weather['date']}")
-                        # Kathi Z. 235 - 251 Additional hiking information
+                        
+                        # display additional hiking information in an expandable section 
                         with st.expander("More information"):
-        
+
+                            # display the hiking description if available 
                             description = hike.get("description")
                             if description:
                                 st.write(description)
-        
+
+                            # display the recommended hiking season 
                             season = hike.get("season")
                             if season:
                                 st.write(f"**Season:** {season}")
-        
+
+                            # provides a link to the original hike on SchweizMobil 
                             schweizmobil_url = hike.get("schweizmobil_url")
                             if schweizmobil_url:
                                 st.link_button(
                                     "View on SchweizMobil",
                                     schweizmobil_url
                                 )
-        # Von Rocio ursprünlich: 
-        # if len(results) > count_to_show:
-        #     st.caption(f"Showing {count_to_show} of {len(results)} matching hikes.")
-        # Von Kathi neu: Z. 273-305
-        # Navigation between result pages
+
+        # Pagination controls
+        # create three columns for the previous button, the current page indicator and the next button 
+        # related reference: https://docs.streamlit.io/develop/api-reference/caching-and-state/st.session_state
+        # related reference: https://docs.streamlit.io/develop/api-reference/execution-flow/st.rerun
         prev_col, page_col, next_col = st.columns([1, 2, 1])
-                
+
+        # navigate the previous results page
+        # disable button when the user is on the first page 
         with prev_col:
             if st.button(
                 "← Previous",
@@ -544,6 +573,7 @@ if "matching_hikes" in st.session_state:
                 st.session_state["hike_page"] -= 1
                 st.rerun()
                 
+        # display the current page number and the toal number of pages
         with page_col:
             st.markdown(
                 f"<p style='text-align:center;'>"
@@ -551,7 +581,8 @@ if "matching_hikes" in st.session_state:
                 f"</p>",
                 unsafe_allow_html=True
             )
-                
+        
+        # navigate to the next results page and disable the button when the user reaches the last page         
         with next_col:
             if st.button(
                 "Next →",
@@ -560,11 +591,13 @@ if "matching_hikes" in st.session_state:
             ):
                 st.session_state["hike_page"] += 1
                 st.rerun()
-                
+        # display the range of currently visible results and the total number of matching hikes      
         st.caption(
             f"Showing {start_index + 1}–"
             f"{min(end_index, len(results))} "
             f"of {len(results)} matching hikes."
         )
+
+# display instructions if the user has not submitted a search yet 
 else:
     st.info("Choose your preferences above and click ‘Find my hikes’ to see results.")

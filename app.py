@@ -168,7 +168,7 @@ with st.form("hiking_search"):
     max_driving_time = st.slider(
         "Maximum driving time (minutes)",
         min_value=15,
-        max_value=240,
+        max_value=120,
         value=90,
         step=15
     )

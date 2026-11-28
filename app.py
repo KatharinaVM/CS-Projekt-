@@ -5,6 +5,7 @@ import math
 from pathlib import Path
 from datetime import date, timedelta #neu für wetter filter 
 from weather_chart import show_temperature_chart
+from PIL import Image, ImageOps
 
 import streamlit as st
 
@@ -139,10 +140,9 @@ with st.form("hiking_search"):
                     '<span>Choose the kind of hike you enjoy</span></div>', unsafe_allow_html=True)
         first_image = IMAGES_DIR / "Beispielbild 1.jpeg"
         if first_image.is_file():
-            st.markdown(
-                f'<img src="{image_data_uri(first_image)}" class="card-photo">',
-        unsafe_allow_html=True
-            )
+            img = ImageOps.fit(Image.open(first_image), (800, 600))
+            st.image(img, use_container_width=True)
+            
         min_distance, max_distance = st.slider(
             "Distance (km)", 0.0, float(max_distance_limit),
             (0.0, float(max_distance_limit)), step=0.5,
@@ -166,10 +166,9 @@ with st.form("hiking_search"):
                     '<span>Plan your journey to the trailhead</span></div>', unsafe_allow_html=True)
         second_image = IMAGES_DIR / "Beispielbild 2.jpeg"
         if second_image.is_file():
-            st.markdown(
-                f'<img src="{image_data_uri(second_image)}" class="card-photo">',
-                unsafe_allow_html=True
-             )
+            img = ImageOps.fit(Image.open(second_image), (800, 600))
+            st.image(img, use_container_width=True)
+            
     #neu auto filter
         start_location = st.text_input(
         "Starting location",
@@ -190,10 +189,9 @@ with st.form("hiking_search"):
                     '<span>Find suitable conditions for your hike</span></div>', unsafe_allow_html=True)
         third_image = IMAGES_DIR / "Beispielbild 3.jpg"
         if third_image.is_file():
-            st.markdown(
-                f'<img src="{image_data_uri(third_image)}" class="card-photo">',
-                unsafe_allow_html=True
-            )        
+            img = ImageOps.fit(Image.open(third_image), (800, 600))
+            st.image(img, use_container_width=True)
+            
         selected_date = st.date_input(
             "Hiking date",
             value=date.today(),

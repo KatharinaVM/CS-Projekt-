@@ -223,7 +223,7 @@ with st.form("hiking_search"):
         "Maximum driving time (minutes)",
         min_value=15,
         max_value=120,
-        value=90,
+        value=60,
         step=15
     )
 

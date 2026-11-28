@@ -194,7 +194,7 @@ with st.form("hiking_search"):
 
         min_temperature, max_temperature = st.slider(
             "Temperature range (°C)",
-            -20, 40, (5, 25)
+            -10, 30, (0, 10)
         ) #neu wetter filter
 
         # --- Personal ML Profile ---

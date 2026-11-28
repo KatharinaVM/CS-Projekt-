@@ -430,13 +430,13 @@ if "matching_hikes" in st.session_state:
             .encode(
                 x=alt.X(
                     "distance_km:Q",
-                    title="Distanz (km)",
+                    title="Distance (km)",
                     scale=alt.Scale(domain=[x_min, x_max], nice=False),
                     axis=alt.Axis(tickCount=5, grid=False),
                 ),
                 y=alt.Y(
                     "ascent_m:Q",
-                    title="Aufstieg (m)",
+                    title="Ascend (m)",
                     scale=alt.Scale(domain=[0, y_max], nice=False),
                     axis=alt.Axis(tickCount=5, gridColor="#405249"),
                 ),

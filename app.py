@@ -255,7 +255,7 @@ with st.form("hiking_search"):
     # definition preffered outdoor temperature range 
         min_temperature, max_temperature = st.slider(
             "Temperature range (°C)",
-            -10, 30, (0, 10)
+            -20, 30, (0, 10)
         ) #neu wetter filter
 
     # personal hiking profile 

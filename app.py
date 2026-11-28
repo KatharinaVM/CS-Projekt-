@@ -1,23 +1,32 @@
+# Parts of this code were developed and refined with the assistance of ChatGPT.
+# External references are provided in the relevant sections.
+# Additional references were consulted retrospectively to explain the techniques used.
+
+# import libraries for the user interface, data processing, file handling and image formatting
 import streamlit as st
 import base64
 import json
 import math
 from pathlib import Path
-from datetime import date, timedelta #neu für wetter filter 
+from datetime import date, timedelta 
 from weather_filter import show_temperature_chart
 from PIL import Image, ImageOps
 import os
 
 import streamlit as st
 
+# import functions for hiking filter, weather filtering, driving routes and personal endurance prediction
 from hikingfilters import filter_hikes
 from weather_filter import filter_hikes_by_weather #neu für wetter filter 
 from car_routes import filter_hikes_by_car  #neu auto filter
 from predict_endurance import predict_endurance
 
+# define the project directory and the directory containing the images
+# related reference: https://stackoverflow.com/questions/5137497/find-the-current-directory-and-files-directory/32711758
 BASE_DIR = Path(__file__).resolve().parent
 IMAGES_DIR = BASE_DIR / "images"
 
+# configure the page title, icon, layout and initial sidebar state
 st.set_page_config(
     page_title="Swiss Hiking Matcher",
     page_icon="🥾",
@@ -25,15 +34,16 @@ st.set_page_config(
     initial_sidebar_state="collapsed",
 )
 
-
+# convert a local image into a Base64 data URI so that it can be embedded directly as a CSS background without external hosting
+# related reference: https://stackoverflow.com/questions/24219446/render-image-without-saving/24219967
 def image_data_uri(path: Path) -> str:
     """Encode a local image for a CSS background (no external hosting needed)."""
     mime = "image/jpeg" if path.suffix.lower() in {".jpg", ".jpeg"} else "image/png"
     return f"data:{mime};base64,{base64.b64encode(path.read_bytes()).decode('ascii')}"
 
-
+# load hiking data from the JSON file and cache the result to avoid reading the file again on every Streamlit run
+# related reference: https://docs.streamlit.io/develop/api-reference/caching-and-state/st.cache_data
 @st.cache_data
-
 def load_hikes():
     with (BASE_DIR / "hikes_data.json").open("r", encoding="utf-8") as file:
         data = json.load(file)
@@ -41,37 +51,43 @@ def load_hikes():
         raise ValueError("hikes_data.json must contain a list of hikes.")
     return data
 
-
+# handle missing or invalid JSON files and stop the app if  hiking data cannot be loaded
 try:
     hikes = load_hikes()
 except (FileNotFoundError, ValueError, json.JSONDecodeError) as exc:
     st.error(f"Could not load hikes_data.json: {exc}")
     st.stop()
 
-# The existing filter excludes incomplete hikes. Use the same criterion for UI limits.
+# define the required attributes for each hike
 required_fields = (
     "distance_km", "ascent_m", "descent_m", "duration_min",
     "technical_difficulty"
 )
+
+# keep only hikes with complete data to calculate reliable filter limits
 valid_hikes = [
     hike for hike in hikes
     if isinstance(hike, dict)
     and all(hike.get(field) is not None for field in required_fields)
 ]
 
-
+# Calculate the maximum value of a hiking attribute and round it up to the next defined step
+# Use a fallback value if no valid data is available.
 def maximum_for(field: str, step: int, fallback: int) -> int:
     values = [h[field] for h in valid_hikes if isinstance(h[field], (int, float))]
     if not values:
         return fallback
     return max(step, int(math.ceil(max(values) / step) * step))
 
-
+# set the upper limits of the sliders based on the available hiking data
 max_distance_limit = maximum_for("distance_km", 10, 100)
 max_ascent_limit = maximum_for("ascent_m", 100, 4000)
 max_descent_limit = maximum_for("descent_m", 100, 4000)
 max_duration_hours = max(1, int(math.ceil(maximum_for("duration_min", 60, 720) / 60)))
 
+# use the local panorama image as the header background
+# apply a dark gradient to improve text readability
+# use a coloured gradient as a fallback if the image is missing
 hero_path = IMAGES_DIR / "Panoramabild_Header.jpeg"
 hero_style = (
     f"background-image: linear-gradient(90deg, rgba(19,38,31,.75), rgba(19,38,31,.18)), "
@@ -80,6 +96,8 @@ hero_style = (
     else "background:linear-gradient(120deg,#213d32,#71836d);"
 )
 
+# custome visual appearance with colours, spacing, typography, cards and buttons
+# related reference: https://stackoverflow.com/questions/69115106/how-to-remove-extra-spacing-before-the-title-in-streamlit/77221981
 st.markdown("""
 <style>
 .stApp { background: #f4f2ec; color: #24382d; }
@@ -119,64 +137,86 @@ div.stButton > button[kind="primary"], div.stFormSubmitButton > button[kind="pri
 </style>
 """, unsafe_allow_html=True)
 
+# display the panorama header with the title and subtitle
 st.markdown(
     f'<div class="hero" style="{hero_style}">'
     '<div class="hero-content"><h1>Swiss Hiking Matcher</h1>'
     '<p>Find your perfect hike.</p></div></div>',
     unsafe_allow_html=True,
 )
+
+#explanation purpose of the app to the user
 st.markdown(
     '<div class="intro"><h2>Your next adventure starts here.</h2>'
     '<p>Set your preferences and discover hikes across Switzerland.</p></div>',
     unsafe_allow_html=True,
 )
 
-# Only the first card is connected to filtering. Other sections are clearly marked as previews.
+# group all user inputs into a single form so that filtering starts only when the user submits the form
+# related reference: https://docs.streamlit.io/develop/concepts/architecture/forms
 with st.form("hiking_search"):
 
+    # division into the three sections hiking preferences, transportation and weather conditions
     hike_col, travel_col, weather_col = st.columns(3, gap="large")
 
+    #hiking preferences 
     with hike_col:
         st.markdown('<div class="card-heading"><strong>🥾 Hike description</strong>'
                     '<span>Choose the kind of hike you enjoy</span></div>', unsafe_allow_html=True)
+        
+        # resize and crop the image to a consistent 4:3 aspect ratio without distorting the original proportions.
+        # related reference: https://stackoverflow.com/questions/2232742/does-python-pil-resize-maintain-the-aspect-ratio/70819080
         first_image = IMAGES_DIR / "Beispielbild 1.jpeg"
         if first_image.is_file():
             img = ImageOps.fit(Image.open(first_image), (800, 600))
             st.image(img, use_container_width=True)
             
+        # selection user minimum and maximum hiking distance
+        # related reference: https://docs.streamlit.io/develop/api-reference/widgets/st.slider
         min_distance, max_distance = st.slider(
             "Distance (km)", 0.0, float(max_distance_limit),
             (0.0, float(max_distance_limit)), step=0.5,
         )
+
+        # definition preferred range elevation gain 
         min_ascent, max_ascent = st.slider(
             "Ascent (m)", 0, max_ascent_limit, (0, max_ascent_limit), step=50,
         )
+
+        # definition preferred range of eleveation loss
         min_descent, max_descent = st.slider(
             "Descent (m)", 0, max_descent_limit, (0, max_descent_limit), step=50,
         )
+
+        # selection duration hiking hours 
         min_duration_h, max_duration_h = st.slider(
             "Duration (hours)", 0.0, float(max_duration_hours),
             (0.0, float(max_duration_hours)), step=0.5,
         )
+
+        #selection technical difficulty levels 
         difficulty_options = ["easy", "medium", "difficult"]
         selected_technical = st.multiselect("Technical difficulty", difficulty_options)
         st.caption("No difficulty selected = all levels accepted.")
 
+    # transportation 
     with travel_col:
         st.markdown('<div class="card-heading"><strong>🚗 How do I get there?</strong>'
                     '<span>Plan your journey to the trailhead</span></div>', unsafe_allow_html=True)
+        
+        #same image dimensions like in the hiking session 
         second_image = IMAGES_DIR / "Beispielbild 2.jpeg"
         if second_image.is_file():
             img = ImageOps.fit(Image.open(second_image), (800, 600))
             st.image(img, use_container_width=True)
             
-    #neu auto filter
+        #ask user their starting location of the car journey 
         start_location = st.text_input(
         "Starting location",
         value="Winterthur",
         placeholder="e.g. Zürich"
     )
-
+    # define the minimum and maximum driving minutes
     max_driving_time = st.slider(
         "Maximum driving time (minutes)",
         min_value=15,
@@ -185,14 +225,18 @@ with st.form("hiking_search"):
         step=15
     )
 
+    # weather  
     with weather_col:
         st.markdown('<div class="card-heading"><strong>☀️ Weather</strong>'
                     '<span>Find suitable conditions for your hike</span></div>', unsafe_allow_html=True)
+        
+        #same image dimensions like in the hiking session 
         third_image = IMAGES_DIR / "Beispielbild 3.jpg"
         if third_image.is_file():
             img = ImageOps.fit(Image.open(third_image), (800, 600))
             st.image(img, use_container_width=True)
             
+    # selection hiking date within the next seven days  
         selected_date = st.date_input(
             "Hiking date",
             value=date.today(),
@@ -200,17 +244,22 @@ with st.form("hiking_search"):
             max_value=date.today() + timedelta(days=6)
         ) #neu wetter filter
 
+    # definition maximum acceptable rainfall in milimetres
         max_rain = st.slider(
             "Maximum rainfall (mm)",
             0.0, 30.0, 2.0, step=0.5
         ) #neu wetter filter
 
+    # definition preffered outdoor temperature range 
         min_temperature, max_temperature = st.slider(
             "Temperature range (°C)",
             -10, 30, (0, 10)
         ) #neu wetter filter
 
-        # --- Personal ML Profile ---
+    # personal hiking profile 
+    # collect personal infromation for the machine learning model that predicts individual difficulty of a hike 
+
+    # users personal fitness level on a scale from 1-5 
     st.subheader("👤 Your hiking profile")
     st.caption("Help us predict how demanding each hike will feel for you.")
 
@@ -220,6 +269,7 @@ with st.form("hiking_search"):
         value=3
     )
 
+    # descriptions for each fitness level in order to help users to assess their own physical condition 
     fitness_descriptions = {
         1: "I rarely exercise and get tired quickly.",
         2: "I occasionally exercise but have limited endurance.",
@@ -228,17 +278,20 @@ with st.form("hiking_search"):
         5: "I train intensively and have excellent endurance."
     }
 
+    # convert the dictionary into a formatted description 
     st.caption("  \n".join(
     f"**{level}:** {description}"
     for level, description in fitness_descriptions.items()
 ))
 
+    # users personal hiking experience on a scale from 1-5 
     experience_level = st.select_slider(
         "Hiking experience",
         options=[1, 2, 3, 4, 5],
         value=3
     )
 
+    # descriptions for each hiking experience level in order to help users to assess their own hiking experience
     experience_descriptions = {
         1: "I have little or no hiking experience.",
         2: "I occasionally go on short, easy hikes.",
@@ -247,11 +300,13 @@ with st.form("hiking_search"):
         5: "I am very experienced with demanding mountain hikes."
     }
 
+    # display experience descriptions below the slider 
     st.caption("  \n".join(
     f"**{level}:** {description}"
     for level, description in experience_descriptions.items()
 ))
 
+    # collection of the users age as an input for the predicition model 
     age = st.number_input(
         "Age",
         min_value=18,
@@ -260,12 +315,17 @@ with st.form("hiking_search"):
         step=1
     )
 
+    # visual separation of the input fields fromt the submit button 
     st.divider()
 
     st.write("")
+
+    # submit all selected preferences and trigger the filtering process 
     submitted = st.form_submit_button("Find my hikes →", type="primary", use_container_width=True)
 
+# start filtering process after the form has been submitted 
 if submitted:
+# filter the hiking dataset according to the selected preferences and convert hiking duration from hours to minutes to match the dataset
     filtered_hikes = filter_hikes(
         hikes,
         min_distance=min_distance,
@@ -278,11 +338,12 @@ if submitted:
         max_duration=max_duration_h * 60,
         selected_technical=selected_technical,
     )
-    #neu auto filter
+    # validation starting location before calculating driving routes 
     if not start_location.strip():
         st.error("Please enter a starting location.")
         st.stop()
-
+        
+    # further filter the remaining hikes based on driving time from the users starting location to the trailhead 
     try:
         with st.spinner("Calculating driving times..."):
             filtered_hikes = filter_hikes_by_car(
@@ -291,11 +352,12 @@ if submitted:
                 max_driving_time=max_driving_time
             )
 
+    # display error message if the calculation fails 
     except Exception as error:
         st.error(f"Car routes could not be calculated: {error}")
         st.stop()
 
- # 2. Zusätzlich nach Wetter filtern
+ # filter the remaining hikes using weather forecast for the selected date and users weather preferance 
     try:
         with st.spinner("Checking weather forecasts..."):
 
@@ -307,24 +369,31 @@ if submitted:
                 max_temperature=max_temperature
             )
 
+    # handle erros while retrieving or processing weather data 
     except Exception as error:
         st.error(f"Weather forecast could not be loaded: {error}")
         st.stop()
 
-    # 3. Gefilterte Wanderungen speichern
+    # store the filtered hikes and profile ion the session state so that the information is preserved between streamlit reruns 
+    # related reference: https://docs.streamlit.io/develop/api-reference/caching-and-state/st.session_state
     st.session_state["matching_hikes"] = filtered_hikes
     st.session_state["fitness_level"] = fitness_level
     st.session_state["experience_level"] = experience_level
     st.session_state["age"] = age
+
+    # reset pagination when a new search is submitted
     st.session_state["hike_page"] = 1
+
+    # store the selected date for the weather forecast 
     st.session_state["weather_date"] = str(selected_date)
 
-
+# display results if a search has already been performed 
 if "matching_hikes" in st.session_state:
     results = st.session_state["matching_hikes"]
     st.markdown('<h2 class="result-header">Your matching hikes</h2>', unsafe_allow_html=True)
     st.metric("Matching hikes", len(results))
 
+# inform the user if no hikes 
     if not results:
         st.info("No hikes match your selection. Try widening the filters.")
     else:

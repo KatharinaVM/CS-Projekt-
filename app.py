@@ -19,9 +19,9 @@ import streamlit as st
 
 # import functions for hiking filter, weather filtering, driving routes and personal endurance prediction
 from hikingfilters import filter_hikes
-from weather_filter import filter_hikes_by_weather #neu für wetter filter 
-from car_routes import filter_hikes_by_car  #neu auto filter
-from predict_endurance import predict_endurance
+from weather_filter import filter_hikes_by_weather 
+from car_routes import filter_hikes_by_car 
+from predict_endurance import predict_endurance # import the function for predicting the individual endurance difficulty of a hike
 
 # define the project directory and the directory containing the images
 # related reference: https://stackoverflow.com/questions/5137497/find-the-current-directory-and-files-directory/32711758
@@ -376,7 +376,7 @@ if submitted:
         st.error(f"Weather forecast could not be loaded: {error}")
         st.stop()
 
-    # store the filtered hikes and profile ion the session state so that the information is preserved between streamlit reruns 
+    # store the filtered hikes and the user's personal profile in the session state to keep the input features available for ML predictions across Streamlit reruns
     # related reference: https://docs.streamlit.io/develop/api-reference/caching-and-state/st.session_state
     st.session_state["matching_hikes"] = filtered_hikes
     st.session_state["fitness_level"] = fitness_level
@@ -492,8 +492,9 @@ if "matching_hikes" in st.session_state:
                 # display the hike name or a fallback title
                 st.subheader(str(hike.get("name") or "Unnamed hike"))
                 
-        # predict the individual physical difficulty of the hike using the hiking characteristics and the users profile 
-        # just performs if all required hiking data is available 
+                # use the trained ML model to predict the personal endurance difficulty
+                # based on the hike characteristics and the user's personal profile
+                # only make a prediction if all required hiking data is available
                 if all(hike.get(key) is not None for key in [
                     "distance_km", "duration_min", "ascent_m", "descent_m"
                 ]):
@@ -537,7 +538,7 @@ if "matching_hikes" in st.session_state:
                         f"⏱ {hike['duration_min'] / 60:.1f} h"
                     )
                     
-                    # display the predicted personal endurance difficulty and the original tecnical difficulty of the hike 
+                    # display the predicted personal endurance difficulty on a scale from 1 to 10 alongside the original technical difficulty of the hike
                     st.write(f"Personal endurance difficulty: {personal_rating}/10")
                     st.write(f"Technical difficulty: {hike['technical_difficulty'].capitalize()}")
         

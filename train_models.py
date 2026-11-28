@@ -1,8 +1,8 @@
 # The following code was developed with the assistance of OpenAI's ChatGPT.
 
-# This script trains and compares different machine learning models to predict personal endurance difficulty based on hiking data and user profiles.
-# The selected model is tested and saved for use in our hiking app.
-
+# This script uses supervised regression to predict personal endurance difficulty on a scale from 1 to 10 based on synthetic training data.
+# Our approach is to split the data into training, validation and test sets, compare four regression models and optimize the SVR hyperparameters.
+# The selected model is retrained, evaluated on unseen hikes and checked for plausible predictions before being saved for use in our hiking app.
 
 import pandas as pd
 
@@ -30,6 +30,7 @@ X = df[features]
 
 y = df["effort_rating"]
 
+# Check the dimensions of the input features and target variable.
 print("\nNumber of features:", X.shape[1])
 print("Shape of X:", X.shape)
 print("Shape of y:", y.shape)
@@ -37,6 +38,7 @@ print("Shape of y:", y.shape)
 from sklearn.model_selection import GroupShuffleSplit
 
 # Group profiles by hike ID to prevent the same hike from appearing across datasets.
+# Since each hike is combined with multiple user profiles, all records of the same hike must remain in the same dataset.
 groups = df["hike_id"]
 
 # First split: 70% for training and 30% held aside for validation and testing.
@@ -64,7 +66,7 @@ val_relative_idx, test_relative_idx = next(
         groups=groups.iloc[temp_idx]
     )
 )
-
+# Map the selected validation and test rows back to their original positions in the full dataset.
 val_idx = temp_idx[val_relative_idx]
 test_idx = temp_idx[test_relative_idx]
 
@@ -73,15 +75,18 @@ X_train, y_train = X.iloc[train_idx], y.iloc[train_idx]
 X_val, y_val = X.iloc[val_idx], y.iloc[val_idx]
 X_test, y_test = X.iloc[test_idx], y.iloc[test_idx]
 
-# Verify that the same hike does not appear in multiple datasets.
+# Collect the unique hike IDs from each dataset.
 train_hikes = set(groups.iloc[train_idx])
 val_hikes = set(groups.iloc[val_idx])
 test_hikes = set(groups.iloc[test_idx])
 
+# Verify that no hike appears in more than one dataset to ensure that the model is evaluated on unseen hikes.
 assert train_hikes.isdisjoint(val_hikes)
 assert train_hikes.isdisjoint(test_hikes)
 assert val_hikes.isdisjoint(test_hikes)
 
+
+# Display the number of records and unique hikes in each dataset to verify the distribution after splitting.
 print("\n--- Data Split ---")
 print("Training:", len(X_train), "rows,", len(train_hikes), "hikes")
 print("Validation:", len(X_val), "rows,", len(val_hikes), "hikes")
@@ -96,27 +101,32 @@ from sklearn.preprocessing import StandardScaler
 from sklearn.metrics import mean_squared_error, mean_absolute_error, r2_score
 import numpy as np
 
-# Create a linear regression pipeline with standardized input features.
+# Use linear regression as a simple baseline model to assess whether linear relationships are sufficient to predict effort ratings.
+
+# Standardize the input features because they have different units and scales (e.g. distance in km, ascent in m and fitness from 1 to 5).
+# The pipeline ensures consistent preprocessing during training and prediction.
 linear_model = Pipeline([
     ("scaler", StandardScaler()),
     ("model", LinearRegression())
 ])
 
-# Train the model using the training dataset.
+# Train the linear regression model on the training set to learn the relationship between the input features and effort ratings.
 linear_model.fit(X_train, y_train)
 
-# Predict endurance ratings for the validation dataset.
+# Predict effort ratings for unseen hikes in the validation set to evaluate how well the model generalizes to new data.
 y_pred = linear_model.predict(X_val)
 
 # Limit predictions to the rating scale from 1 to 10.
 y_pred = np.clip(y_pred, 1, 10)
 
-# Calculate prediction errors and the R² score.
-mse = mean_squared_error(y_val, y_pred)
-rmse = np.sqrt(mse)
-mae = mean_absolute_error(y_val, y_pred)
-r2 = r2_score(y_val, y_pred)
+# Evaluate the model using four regression metrics to assess prediction accuracy from different perspectives.
 
+mse = mean_squared_error(y_val, y_pred) # average squared prediction error, penalizing larger errors.
+rmse = np.sqrt(mse) # square root of MSE, expressed in rating points.
+mae = mean_absolute_error(y_val, y_pred) # average absolute difference between predicted and target ratings.
+r2 = r2_score(y_val, y_pred) # proportion of variance in the target ratings explained by the model.
+
+# Display the validation results for the subsequent model comparison.
 print("\n--- Linear Regression Results ---")
 print(f"MSE:  {mse:.4f}")
 print(f"RMSE: {rmse:.4f}")
@@ -127,7 +137,13 @@ print(f"R²:   {r2:.4f}")
 
 from sklearn.svm import SVR
 
-# Create a support vector regression pipeline with standardized input features.
+# Use SVR to investigate whether non-linear relationships between hiking characteristics and personal profiles improve predictions.
+# Standardize the input features because SVR is sensitive to different scales.
+
+# RBF kernel: enables the model to learn non-linear relationships.
+# C: controls the penalty for prediction errors outside the tolerance margin.
+# Epsilon: defines the tolerance margin within which errors are not penalized.
+
 svr_model = Pipeline([
     ("scaler", StandardScaler()),
     ("model", SVR(kernel="rbf", C=10, epsilon=0.2))
@@ -155,16 +171,18 @@ print(f"MAE:  {mae_svr:.4f}")
 print(f"R²:   {r2_svr:.4f}")
 
 
+# Use Random Forest to capture non-linear relationships and interactions
+# between features by combining predictions from multiple decision trees.
+# Limit tree complexity to reduce the risk of overfitting.
 
 from sklearn.ensemble import RandomForestRegressor
 
-# Create a random forest regression model.
 rf_model = RandomForestRegressor(
-    n_estimators=100,
-    max_depth=12,
-    min_samples_leaf=3,
-    random_state=42,
-    n_jobs=-1
+    n_estimators=100, #number of decision trees in the forest.
+    max_depth=12, #maximum depth of each tree.
+    min_samples_leaf=3, #minimum number of data records in each leaf.
+    random_state=42, #ensures reproducible results.
+    n_jobs=-1 #uses all available CPU cores to speed up training.
 )
 
 # Train the model on the training dataset.
@@ -189,19 +207,20 @@ print(f"MAE:  {mae_rf:.4f}")
 print(f"R²:   {r2_rf:.4f}")
 
 
+# Use XGBoost to capture complex non-linear relationships by building decision trees sequentially, with each new tree reducing previous errors.
+# Limit model complexity and use random sampling to reduce overfitting.
 
 from xgboost import XGBRegressor
 
-# Create an XGBoost regression model.
 xgb_model = XGBRegressor(
-    n_estimators=200,
-    max_depth=4,
-    learning_rate=0.05,
-    subsample=0.8,
-    colsample_bytree=0.9,
-    objective="reg:squarederror",
-    random_state=42,
-    n_jobs=-1
+    n_estimators=200, #number of boosting trees.
+    max_depth=4, #maximum depth of each tree.
+    learning_rate=0.05, #controls the contribution of each new tree.
+    subsample=0.8, #proportion of training records used for each tree.
+    colsample_bytree=0.9, #proportion of input features used for each tree.
+    objective="reg:squarederror", #use squared error as the training loss function.
+    random_state=42, #ensures reproducible results.
+    n_jobs=-1 #uses all available CPU cores.
 )
 
 # Train the model on the training dataset.
@@ -265,20 +284,23 @@ results = results.sort_values("MSE")
 # Save the model comparison to a CSV file.
 results.to_csv("model_comparison.csv", index=False)
 
+# Display the ranked model comparison.
 print("\n--- Model Comparison ---")
 print(results.to_string(index=False))
 print("\nResults saved to model_comparison.csv")
 
 
 
-# --- SVR Hyperparameter Tuning ---
+# SVR Hyperparameter Tuning
+# Further optimize SVR by testing different combinations of C and epsilon to find the configuration with the lowest validation MSE.
 
 from sklearn.svm import SVR
 
 # Test combinations of C and epsilon to tune the SVR model.
-C_values = [0.1, 1, 10, 100]
-epsilon_values = [0.1, 0.2, 0.5]
+C_values = [0.1, 1, 10, 100] # C controls the penalty for prediction errors outside the tolerance margin.
+epsilon_values = [0.1, 0.2, 0.5] # Epsilon defines the tolerance margin for prediction errors.
 
+# Initialize the variables used to track the best parameter combination.
 best_mse = float("inf")
 best_params = None
 
@@ -287,6 +309,7 @@ print("\n--- SVR Hyperparameter Tuning ---")
 for C in C_values:
     for epsilon in epsilon_values:
 
+        # Create a new SVR pipeline for each parameter combination.
         model = Pipeline([
             ("scaler", StandardScaler()),
             ("model", SVR(kernel="rbf", C=C, epsilon=epsilon))
@@ -303,6 +326,7 @@ for C in C_values:
 
         print(f"C={C}, epsilon={epsilon}: MSE={score:.4f}")
 
+        # Update the best parameters whenever a lower MSE is achieved.
         if score < best_mse:
             best_mse = score
             best_params = (C, epsilon)
@@ -313,7 +337,7 @@ print("epsilon:", best_params[1])
 print(f"Best Validation MSE: {best_mse:.4f}")
 
 
-# --- Prepare the selected SVR model ---
+# Create the final SVR pipeline using the best-performing hyperparameters
 
 best_svr_model = Pipeline([
     ("scaler", StandardScaler()),
@@ -329,9 +353,8 @@ print("C =", best_params[0])
 print("epsilon =", best_params[1])
 
 
-# --- Final Model Training & Testing ---
-
-# Combine training and validation data for the final training step.
+# Combine the training and validation sets to provide more training data for the final model.
+# Keep the test set separate for an independent final evaluation.
 X_train_final = pd.concat([X_train, X_val])
 y_train_final = pd.concat([y_train, y_val])
 
@@ -358,7 +381,7 @@ print(f"R²:   {test_r2:.4f}")
 
 
 
-# --- FINAL TEST: LINEAR REGRESSION ---
+# FINAL TEST: LINEAR REGRESSION 
 
 # Retrain linear regression on the combined training and validation data.
 linear_model.fit(X_train_final, y_train_final)
@@ -369,7 +392,8 @@ y_test_pred_linear = linear_model.predict(X_test)
 # Limit predictions to the rating scale from 1 to 10.
 y_test_pred_linear = np.clip(y_test_pred_linear, 1, 10)
 
-# Calculate test metrics.
+# Calculate the same test metrics to assess whether the optimized
+# SVR provides an improvement over the linear regression model.
 linear_test_mse = mean_squared_error(y_test, y_test_pred_linear)
 linear_test_rmse = np.sqrt(linear_test_mse)
 linear_test_mae = mean_absolute_error(y_test, y_test_pred_linear)
@@ -383,7 +407,8 @@ print(f"R²:   {linear_test_r2:.4f}")
 
 
 
-# --- SVR plausibility checks ---
+# Perform plausibility checks to assess whether the trained SVR model responds logically to changes in hiking and user characteristics.
+# Change one feature at a time while keeping all other features constant.
 
 # Select one example hike from the test dataset.
 example = X_test.iloc[[0]].copy()
@@ -428,6 +453,8 @@ print(f"+500m ascent: {rating_more_ascent:.2f}")
 
 
 import joblib
+
+# Save the trained SVR pipeline, including the fitted scaler, so the hiking app can make predictions without retraining the model.
 
 joblib.dump(best_svr_model, "best_endurance_model.joblib")
 

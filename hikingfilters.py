@@ -1,14 +1,15 @@
 # The following code was developed with the assistance of OpenAI's ChatGPT.
 
-# creating filters that filter through hikes_data.json and return only the fitting hikes
+# This script filters the hiking dataset based on the user's preferences and returns only hikes that meet all selected criteria.
 
-# loading hiking data from the JSON file
+
 import json 
+# Load the hiking data from hikes_data.json for the filtering process.
 with open("hikes_data.json", "r", encoding="utf-8") as file:
-    hikes = json.load(file) # Code row 4, 5 and 6 from ChatGPT 
+    hikes = json.load(file) 
 
 
-#Filters 
+# Definition of filter function using the user's selected ranges for distance, ascent, descent, duration and technical difficulty.
 
 def filter_hikes (
     hikes,
@@ -22,11 +23,11 @@ def filter_hikes (
     min_duration,
     selected_technical, 
 ):
-    result = []
-
+    result = []     # Initialize an empty list to store all matching hikes.
+    # Iterate through all hikes in the dataset.
     for hike in hikes: 
 
-        #Skip hikes with missing data 
+        #Skip hikes with missing information
         if (
             hike.get ("distance_km") is None
             or hike.get ("ascent_m") is None
@@ -36,7 +37,8 @@ def filter_hikes (
         ): 
             continue
 
-        #Check the filters
+        # Check whether the hike meets all user-selected filter criteria.
+        # If no technical difficulty is selected, all difficulty levels are accepted.
         if (
             min_distance <= hike ["distance_km"] <= max_distance
             and min_ascent <= hike ["ascent_m"] <= max_ascent
@@ -48,10 +50,10 @@ def filter_hikes (
                 )
 
         ): 
-            result.append (hike)
-    return result 
+            result.append (hike) # Add matching hikes to the result list.
+    return result  # Return all hikes that meet the selected criteria.
 
-# Test the filter_hikes function
+# Test the filter function using predefined filter ranges and all available technical difficulty levels.
 filtered_hikes = filter_hikes(
     hikes,
     min_distance=0,
@@ -67,7 +69,7 @@ filtered_hikes = filter_hikes(
 
 
 
-# Print relevant information for each hike
+# Print the main characteristics of each matching hike to inspect the filtering results.
 for hike in filtered_hikes:
     print(f"Name: {hike['name']}")
     print(f"Distance: {hike['distance_km']} km")
@@ -78,6 +80,4 @@ for hike in filtered_hikes:
     print("-" * 40)
 
 
-# Print number of matching hikes
-#print(f"\nNumber of matching hikes: {len(filtered_hikes)}\n") ######## nutzen um in streamlit die Anzahl der Ausgegebenen Wanderungen anzuzeigen, muss dann allerdings aus wetter oder route kommen  
 

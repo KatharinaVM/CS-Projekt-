@@ -3,8 +3,9 @@ from datetime import datetime, timezone, timedelta
 import openmeteo_requests
 import requests_cache
 from retry_requests import retry
-
-
+from zoneinfo import ZoneInfo
+import pandas 
+import streamlit as st
 # 1. Open-Meteo-Verbindung
 
 cache_session = requests_cache.CachedSession(
@@ -76,9 +77,27 @@ def get_weather_forecasts_batch(hikes):
 
     all_forecasts = []
 
-    for response in responses:
+    zurich = ZoneInfo("Europe/Zurich")
 
+    for response in responses:
         daily = response.Daily()
+        hourly = response.Hourly()
+        hourly_by_date = {}
+
+        if hourly is not None and hourly.VariablesLength() > 0:
+            temp_h_values = hourly.Variables(0).ValuesAsNumpy()
+
+            for i, temperature in enumerate(temp_h_values):
+                local_time = datetime.fromtimestamp(
+                    hourly.Time() + i * hourly.Interval(),
+                    tz=zurich,
+                )
+                day_key = local_time.date().isoformat()
+
+                hourly_by_date.setdefault(day_key, []).append({
+                    "time": local_time.strftime("%H:%M %Z"),
+                    "temperature": float(temperature),
+                })
 
         rain_values = daily.Variables(0).ValuesAsNumpy()
         max_values = daily.Variables(1).ValuesAsNumpy()
@@ -87,26 +106,23 @@ def get_weather_forecasts_batch(hikes):
         forecast = []
 
         for i in range(len(rain_values)):
-
             forecast_date = (
                 datetime.fromtimestamp(
                     daily.Time() + i * daily.Interval(),
-                    tz=timezone.utc
+                    tz=timezone.utc,
                 )
-                + timedelta(
-                    seconds=response.UtcOffsetSeconds()
-                )
-            ).strftime("%Y-%m-%d")
+                + timedelta(seconds=response.UtcOffsetSeconds())
+            ).date().isoformat()
 
             forecast.append({
                 "date": forecast_date,
                 "rain_mm": float(rain_values[i]),
                 "temperature_max": float(max_values[i]),
-                "temperature_min": float(min_values[i])
+                "temperature_min": float(min_values[i]),
+                "hourly_temperature": hourly_by_date.get(forecast_date, []),
             })
 
         all_forecasts.append(forecast)
-
     return all_forecasts
 
 
@@ -274,29 +290,13 @@ if __name__ == "__main__":
         )
 
 
+
 def show_temperature_chart(forecast):
+    df = pandas.DataFrame(forecast)
 
-    # Wetterdaten in DataFrame umwandeln
-    df = pd.DataFrame(forecast)
-
-    # Datum in Datumsformat umwandeln
-    df["date"] = pd.to_datetime(df["date"])
-
-    # Spalten umbenennen
-    df = df.rename(columns={
-        "temperature_max": "Maximaltemperatur (°C)",
-        "temperature_min": "Minimaltemperatur (°C)"
-    })
-
-    # Diagramm anzeigen
     st.line_chart(
         df,
-        x="date",
-        y=[
-            "Maximaltemperatur (°C)",
-            "Minimaltemperatur (°C)"
-        ],
-        x_label="Datum",
-        y_label="Temperatur (°C)"
-    )
-    
+        x="time",
+        y="temperature",
+        x_label="Time",
+        y_label="Temperature (°C)",)

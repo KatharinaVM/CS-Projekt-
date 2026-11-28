@@ -4,8 +4,9 @@ import json
 import math
 from pathlib import Path
 from datetime import date, timedelta #neu für wetter filter 
-from weather_chart import show_temperature_chart
+from weather_filter import show_temperature_chart
 from PIL import Image, ImageOps
+import os
 
 import streamlit as st
 
@@ -402,7 +403,8 @@ if "matching_hikes" in st.session_state:
         
                     st.markdown("#### 🌡️ Hourly temperature forecast")
         
-                    forecast = hike.get("hourly_temperature")
+                    weather = hike.get("weather") or {}
+                    forecast = weather.get("hourly_temperature", [])
         
                     if forecast:
                         show_temperature_chart(forecast)

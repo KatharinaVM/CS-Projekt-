@@ -410,13 +410,13 @@ if "matching_hikes" in st.session_state:
             for hike in results
         ])
 
-        x_min = max(0, float(chart_data["distance_km"].min()) - 0.5)
-        max_result_distance = float(chart_data["distance_km"].max())
+        x_min = max(0, float(chart_data["distance_km"].min()) - 0.5) #fixating the scale beginning, sp it doesnt start at 0, for readibility
+        max_result_distance = float(chart_data["distance_km"].max())# same for max
         distance_limit = st.session_state.get("chart_max_distance", max_distance)
         x_max = max(distance_limit, max_result_distance) + 0.5
 
         max_ascent = float(chart_data["ascent_m"].max())
-        y_max = max_ascent + max(25, max_ascent * 0.08)
+        y_max = max_ascent + max(25, max_ascent * 0.08) #also fixate the y scale 
 
         chart = (
             alt.Chart(chart_data)
@@ -425,26 +425,26 @@ if "matching_hikes" in st.session_state:
                 color="#28705A",
                 opacity=0.85,
                 stroke="white",
-                strokeWidth=1,
-            )
+                strokeWidth=1, # dots of the points in the diagram
+            ) #visual improvements by ChatGPT so the diagram looks nicer
             .encode(
                 x=alt.X(
                     "distance_km:Q",
                     title="Distance (km)",
                     scale=alt.Scale(domain=[x_min, x_max], nice=False),
                     axis=alt.Axis(tickCount=5, grid=False),
-                ),
+                ),#x axis visuals 
                 y=alt.Y(
                     "ascent_m:Q",
                     title="Ascent (m)",
                     scale=alt.Scale(domain=[0, y_max], nice=False),
                     axis=alt.Axis(tickCount=5, gridColor="#405249"),
-                ),
+                ),#y axis visuals 
                 tooltip=[
                     alt.Tooltip("route:N", title="Route"),
                     alt.Tooltip("distance_km:Q", title="Distance (km)"),
                     alt.Tooltip("ascent_m:Q", title="Ascent (m)"),
-                ],
+                ], #what every single dot will show when you hover over them
             )
             .properties(height=320, background="#F4F2EC", padding={"top": 16, "right": 16, "bottom": 16, "left": 16})
             .configure_view(stroke=None)
@@ -454,7 +454,7 @@ if "matching_hikes" in st.session_state:
                 titleColor="#24372E",
                 labelPadding=8,
                 titlePadding=12,
-            )
+            ) #final diagram optic changes
         )
 
         st.altair_chart(chart, use_container_width=True, theme=None)

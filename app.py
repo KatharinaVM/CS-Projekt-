@@ -401,7 +401,7 @@ if "matching_hikes" in st.session_state:
     if not results:
         st.info("No hikes match your selection. Try widening the filters.")
     else:
-        chart_data = pd.DataFrame([
+        chart_data = pd.DataFrame([ #Visualization
             {
                 "route": hike.get("name") or "Unnamed hike",
                 "distance_km": hike["distance_km"],
@@ -410,7 +410,7 @@ if "matching_hikes" in st.session_state:
             for hike in results
         ])
 
-        x_min = max(0, float(chart_data["distance_km"].min()) - 0.5) #fixating the scale beginning, sp it doesnt start at 0, for readibility
+        x_min = max(0, float(chart_data["distance_km"].min()) - 0.5) #fixating the scale beginning, so it doesn't start at 0, for readibility
         max_result_distance = float(chart_data["distance_km"].max())# same for max
         distance_limit = st.session_state.get("chart_max_distance", max_distance)
         x_max = max(distance_limit, max_result_distance) + 0.5

@@ -149,12 +149,11 @@ def check_weather_for_date(forecast,selected_date,max_rain,min_temperature,max_t
             return check_weather(day,max_rain,min_temperature,max_temperature)
 
     return False
-#checks if it can find the forecast for a specific date 
+    #checks if it can find the forecast for a specific date 
 
-# 6. Wanderungen nach Wetter filtern
 
 def filter_hikes_by_weather(hikes,selected_date,max_rain,min_temperature,max_temperature):
-
+    # filter function for weather 
     suitable_hikes = []
 #create list for end 
     valid_hikes = [
@@ -206,7 +205,7 @@ def filter_hikes_by_weather(hikes,selected_date,max_rain,min_temperature,max_tem
 
                 # Wetterdaten zusätzlich speichern
                 hike_with_weather = hike.copy()
-#copy to be able to change it without messing anything up
+                        #copy to be able to change it without messing anything up
                 hike_with_weather["weather"] = matching_day
 
                 hike_with_weather["weather_forecast"] = forecast

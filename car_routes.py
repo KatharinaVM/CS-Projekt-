@@ -11,6 +11,7 @@ import requests
 import streamlit as st
 
 # Load the API key from the environment file
+load_dotenv(".env")
 load_dotenv(".env.jonathan")
 
 # Retrieve the API key without storing it directly in the code

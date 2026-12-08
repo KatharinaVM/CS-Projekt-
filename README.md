@@ -6,18 +6,11 @@ When finding your hikes you get a diagram with all the routes listed by the 2 fa
 
 We have some recommendations for you to enhance your experience. First of all we would advise you to use light mode in your browser, as the fonts on the website would change to white in dark mode, but the background color wouldn't change with it.
 The next piece of advice is for your starting Points. As you know in Switzerland there are some places with the same name in different cantons. If you want to use any of these places please use the canton abbreviation as well, e.g. Pfäffikon ZH or Pfäffikon SZ. 
-We think it is best when you see all on your own, so have fun :)
+
+To run the app you first need to check that you have all the required libraries installed. They are all listed in the requirements.txt, so just pip install all of it. Afterwards you should be able to run it through "streamlit run (File Path)app.py".
+    
+The Machine Learning in our project predicts an endurance level for any given hike using a support vector regression model. Training Data limits the accuracy for routes longer than 30km and/or 12 hours.
+
+We think it is best when you see it all on your own, so have fun :)
 
 Jonathan, Katharina, Magnus and Rocío 
-
-
-
-Kathi: 
-Wichtig ist die Unterscheidung:
-- Beim Training: Nur Wanderungen mit maximal 30 km und 12 Stunden wurden berücksichtigt.
-- In der App: Die Funktion predict_endurance() enthält selbst keine Begrenzung auf 30 km oder 12 Stunden.
-Das bedeutet: Das Modell kann theoretisch auch für eine 40-km-Wanderung eine Bewertung berechnen. Diese wäre aber weniger zuverlässig, weil das Modell nicht mit solchen langen Wanderungen trainiert wurde.
-
-Meine Empfehlung wäre deshalb, persönliche Anstrengungsbewertungen in der App nur für Wanderungen bis 30 km und 12 Stunden anzuzeigen.
-
-Aktuell ist diese Einschränkung in der Vorhersagefunktion noch nicht eingebaut.

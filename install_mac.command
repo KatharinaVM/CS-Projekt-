@@ -1,3 +1,4 @@
+# The following code was developed with the assistance of OpenAI's ChatGPT.
 #!/bin/bash
 
 # Navigate to the project folder

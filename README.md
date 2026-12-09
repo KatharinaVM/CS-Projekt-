@@ -10,8 +10,11 @@ When the matching hikes are displayed, you get a scatter plot with all the route
 We recommend using light mode in your browser, as the fonts on the website would change to white in dark mode, but the background colour wouldn't change with it.
 Further, when entering a starting location that exists in multiple cantons, please include the canton abbreviation, e.g. Pfäffikon ZH or Pfäffikon SZ.
 
-To run the app, you first need to check that you have all the required libraries installed. They are all listed in the requirements.txt, so just pip install all of them. Afterwards, you should be able to run it using "streamlit run (File Path)app.py".
-FEHLT: INSTALLATIONSDATEIEN UND API KEY NUTZUNG 
+To install Swiss Hiking Matching, make sure you have Python 3.14 installed on your machine and an active internet connection. 
+Extract the ZIP-File and open the project folder. If you are using Windows, double-click the install_windows.bat. If you are using macOS, double-click install_mac.command. 
+Once the installation is complete, launch the app using start_windows.bat or start_mac.command, respectively. 
+The app should automatically open in your browser. All required packages are installed automatically, and the API key is already configured in the submitted folder. 
+You only need to install the app once. For future use, simply open the corresponding start file. Please keep the terminal window open while using the app.
 
 
 We think it is best when you see it all on your own, so have fun! :)

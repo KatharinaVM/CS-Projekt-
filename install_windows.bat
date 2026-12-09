@@ -1,5 +1,3 @@
-# The following code was developed with the assistance of OpenAI's ChatGPT.
-
 @echo off
 
 REM Navigate to the project folder

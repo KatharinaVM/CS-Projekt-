@@ -1,6 +1,5 @@
-# The following code was developed with the assistance of OpenAI's ChatGPT.
 #!/bin/bash
-
+# The following code was developed with the assistance of OpenAI's ChatGPT.
 # Navigate to the project folder
 cd "$(dirname "$0")" || exit 1
 

@@ -144,6 +144,7 @@ from sklearn.svm import SVR
 # C: controls the penalty for prediction errors outside the tolerance margin.
 # Epsilon: defines the tolerance margin within which errors are not penalized.
 
+# Support Vector Regression
 svr_model = Pipeline([
     ("scaler", StandardScaler()),
     ("model", SVR(kernel="rbf", C=10, epsilon=0.2))
@@ -177,6 +178,7 @@ print(f"R²:   {r2_svr:.4f}")
 
 from sklearn.ensemble import RandomForestRegressor
 
+# Random Forest Model
 rf_model = RandomForestRegressor(
     n_estimators=100, #number of decision trees in the forest.
     max_depth=12, #maximum depth of each tree.
@@ -212,6 +214,7 @@ print(f"R²:   {r2_rf:.4f}")
 
 from xgboost import XGBRegressor
 
+# XGBoost
 xgb_model = XGBRegressor(
     n_estimators=200, #number of boosting trees.
     max_depth=4, #maximum depth of each tree.

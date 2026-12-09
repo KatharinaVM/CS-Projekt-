@@ -1,3 +1,4 @@
+# The following code was developed with the assistance of OpenAI's ChatGPT.
 #weather API import
 import openmeteo_requests
 import numpy as np

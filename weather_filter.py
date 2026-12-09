@@ -1,3 +1,4 @@
+# The following code was developed with the assistance of OpenAI's ChatGPT.
 from datetime import datetime, timezone, timedelta
 
 import openmeteo_requests
